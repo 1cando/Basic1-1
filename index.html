@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="1cando의 프론트엔드 포트폴리오 - 순수 HTML/CSS/JavaScript로 만든 반응형 웹사이트" />
+  <title>1cando | Portfolio</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="icon" href="images/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="css/style.css" />
+
+  <script src="js/main.js" defer></script>
+</head>
+<body>
+  <!-- ===== Header / Navigation ===== -->
+  <header class="header" id="header">
+    <nav class="nav container" aria-label="주요 메뉴">
+      <a href="#hero" class="nav__logo">1cando<span class="accent">.</span></a>
+
+      <ul class="nav__menu" id="nav-menu">
+        <li><a href="#about" class="nav__link">About</a></li>
+        <li><a href="#skills" class="nav__link">Skills</a></li>
+        <li><a href="#projects" class="nav__link">Projects</a></li>
+        <li><a href="#contact" class="nav__link">Contact</a></li>
+      </ul>
+
+      <div class="nav__actions">
+        <button type="button" class="icon-btn" id="theme-toggle" aria-label="다크 모드로 전환">
+          <span class="theme-icon" aria-hidden="true">🌙</span>
+        </button>
+        <button type="button" class="icon-btn hamburger" id="hamburger"
+                aria-label="메뉴 열기" aria-expanded="false" aria-controls="nav-menu">
+          <span class="hamburger__bar"></span>
+          <span class="hamburger__bar"></span>
+          <span class="hamburger__bar"></span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ===== Hero ===== -->
+    <section class="hero" id="hero" aria-labelledby="hero-title">
+      <div class="container hero__inner">
+        <p class="hero__greeting">Hello! 👋</p>
+        <h1 class="hero__title" id="hero-title">
+          I am <span class="accent">1cando</span>.
+        </h1>
+        <p class="hero__subtitle">
+          <span id="typing-text" class="typing"></span><span class="cursor" aria-hidden="true">|</span>
+        </p>
+        <div class="hero__cta">
+          <a href="#projects" class="btn btn--primary">View Projects</a>
+          <a href="#contact" class="btn btn--outline">Contact</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== About ===== -->
+    <section class="section" id="about" aria-labelledby="about-title">
+      <div class="container">
+        <h2 class="section__title reveal" id="about-title">About Me</h2>
+        <div class="about reveal">
+          <img src="images/profile.svg" alt="1cando의 프로필 일러스트 - 노트북 앞에서 웃고 있는 개발자 캐릭터"
+               class="about__img" width="240" height="240" />
+          <div class="about__text">
+            <p>
+              안녕하세요! 웹의 기본기를 탄탄히 다지고 있는 개발자 <strong>1cando</strong>입니다.
+              프레임워크 없이 순수 HTML, CSS, JavaScript만으로 이 포트폴리오를 만들며
+              <strong>"이벤트 → 상태 변경 → 화면 업데이트"</strong>라는 웹의 동작 원리를 익히고 있습니다.
+            </p>
+            <p>
+              사용자가 편하게 쓸 수 있는 인터페이스, 읽기 쉬운 코드에 관심이 많습니다.
+              다음 목표는 React로 컴포넌트 기반 UI를 설계하는 것입니다.
+            </p>
+            <ul class="about__facts">
+              <li><span aria-hidden="true">📍</span> Seoul, Korea</li>
+              <li><span aria-hidden="true">🎯</span> Frontend Developer</li>
+              <li><span aria-hidden="true">📚</span> Codyssey 학습 중</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Skills ===== -->
+    <section class="section section--alt" id="skills" aria-labelledby="skills-title">
+      <div class="container">
+        <h2 class="section__title reveal" id="skills-title">Skills</h2>
+        <ul class="skills">
+          <li class="skill reveal"><span class="skill__icon" aria-hidden="true">🧱</span><h3>HTML5</h3><p>시맨틱 마크업, 웹 접근성</p></li>
+          <li class="skill reveal"><span class="skill__icon" aria-hidden="true">🎨</span><h3>CSS3</h3><p>Flexbox, Grid, 반응형, CSS 변수</p></li>
+          <li class="skill reveal"><span class="skill__icon" aria-hidden="true">⚡</span><h3>JavaScript</h3><p>ES6+, DOM, 이벤트, 비동기</p></li>
+          <li class="skill reveal"><span class="skill__icon" aria-hidden="true">🌐</span><h3>REST API</h3><p>fetch, async/await, 에러 처리</p></li>
+          <li class="skill reveal"><span class="skill__icon" aria-hidden="true">🌿</span><h3>Git &amp; GitHub</h3><p>버전 관리, GitHub Pages 배포</p></li>
+          <li class="skill reveal"><span class="skill__icon" aria-hidden="true">⚛️</span><h3>React</h3><p>다음 학습 목표</p></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ===== Projects (GitHub API) ===== -->
+    <section class="section" id="projects" aria-labelledby="projects-title">
+      <div class="container">
+        <h2 class="section__title reveal" id="projects-title">Projects</h2>
+        <p class="section__desc reveal">GitHub API로 불러온 저장소 목록입니다.</p>
+
+        <div class="filters" id="project-filters" role="group" aria-label="언어별 필터"></div>
+
+        <!-- 상태(loading / success / error / empty)에 따라 JS가 내용을 렌더링 -->
+        <div id="projects-container" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- ===== Contact ===== -->
+    <section class="section section--alt" id="contact" aria-labelledby="contact-title">
+      <div class="container">
+        <h2 class="section__title reveal" id="contact-title">Contact</h2>
+        <p class="section__desc reveal">궁금한 점이 있다면 편하게 메시지를 남겨주세요.</p>
+
+        <form class="form reveal" id="contact-form" novalidate>
+          <div class="form__group">
+            <label for="name" class="form__label">이름</label>
+            <input type="text" id="name" name="name" class="form__input"
+                   placeholder="홍길동" autocomplete="name" aria-describedby="name-error" />
+            <p class="form__error" id="name-error" role="alert"></p>
+          </div>
+
+          <div class="form__group">
+            <label for="email" class="form__label">이메일</label>
+            <input type="email" id="email" name="email" class="form__input"
+                   placeholder="you@example.com" autocomplete="email" aria-describedby="email-error" />
+            <p class="form__error" id="email-error" role="alert"></p>
+          </div>
+
+          <div class="form__group">
+            <label for="message" class="form__label">메시지</label>
+            <textarea id="message" name="message" class="form__input form__textarea" rows="5"
+                      placeholder="메시지를 입력해주세요 (10자 이상)" aria-describedby="message-error"></textarea>
+            <p class="form__error" id="message-error" role="alert"></p>
+          </div>
+
+          <button type="submit" class="btn btn--primary form__submit">Send</button>
+          <p class="form__success" id="form-success" role="status"></p>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===== Footer ===== -->
+  <footer class="footer">
+    <div class="container footer__inner">
+      <p>&copy; <span id="year">2026</span> 1cando. All rights reserved.</p>
+      <ul class="footer__social">
+        <li><a href="https://github.com/1cando" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+        <li><a href="https://www.linkedin.com/" target="_blank" rel="noopener noreferrer">LinkedIn</a></li>
+      </ul>
+    </div>
+  </footer>
+
+  <button type="button" class="scroll-top" id="scroll-top" aria-label="맨 위로 이동">↑</button>
+</body>
+</html>

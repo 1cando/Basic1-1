@@ -12,6 +12,10 @@ const CONFIG = {
   SCROLL_TOP_THRESHOLD: 300, // 스크롤 탑 버튼 표시 기준(px)
   REVEAL_THRESHOLD: 0.2, // Intersection Observer threshold
   THEME_STORAGE_KEY: 'portfolio-theme',
+  // Formspree 폼 ID (https://formspree.io/f/xxxxxxx 의 xxxxxxx 부분)
+  // 비워 두면 실제 전송 없이 성공 메시지만 보여주는 데모 모드로 동작
+  FORMSPREE_ID: '',
+  REQUEST_TIMEOUT: 10000, // 외부 요청 제한 시간(ms)
 };
 
 /* =========================================================
@@ -110,7 +114,12 @@ const initScrollEffects = () => {
 
   const render = () => {
     header.classList.toggle('scrolled', state.isScrolled);
-    scrollTopBtn.classList.toggle('visible', state.showScrollTop);
+    // toggle(이름, 조건)과 같은 동작을 add / remove로 직접 작성
+    if (state.showScrollTop) {
+      scrollTopBtn.classList.add('visible');
+    } else {
+      scrollTopBtn.classList.remove('visible');
+    }
   };
 
   const handleScroll = () => {
@@ -294,7 +303,8 @@ const initProjects = () => {
   };
 
   // --- 데이터 요청 ---
-  // await은 비동기, 응답 오면 이어서 한다고 하고 기다리는 동안 다른 기능은 정상적으로 동작하게 함.
+  // await은 비동기, 
+  // 응답 오면 이어서 한다고 하고 기다리는 동안 다른 기능은 정상적으로 동작하게 함.
   // 응답이 안오면 해당 섹션만 로딩
   const fetchRepos = async () => {
     setState({ status: 'loading', errorMessage: '' });
@@ -303,7 +313,8 @@ const initProjects = () => {
       const response = await fetch(API_URL, {
         headers: { Accept: 'application/vnd.github+json' },
         // 10초(10000ms) 안에 응답이 없으면 요청을 취소 → TimeoutError로 catch에서 에러 상태 처리
-        signal: AbortSignal.timeout(10000),
+        // "응답이 안 오면 10초 동안 해당 섹션만 로딩하다가 에러 화면으로 바뀜
+        signal: AbortSignal.timeout(CONFIG.REQUEST_TIMEOUT),
       });
 
       if (!response.ok) {
@@ -355,20 +366,22 @@ const initProjects = () => {
 };
 
 /* =========================================================
-   7. Contact 폼 유효성 검사
-   이벤트(input/submit) → 상태(values, errors, touched) → render(에러 메시지, 성공 메시지)
+   7. Contact 폼 유효성 검사 + 실제 전송(Formspree, 보너스)
+   이벤트(input/submit) → 상태(values, errors, touched, sendStatus) → render(에러/전송 결과 메시지)
    ========================================================= */
 const initContactForm = () => {
   const form = $('#contact-form');
   const successEl = $('#form-success');
+  const submitBtn = form.querySelector('.form__submit');
   const fields = ['name', 'email', 'message'];
   const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
   const state = {
     values: { name: '', email: '', message: '' },
     errors: { name: '', email: '', message: '' },
-    touched: { name: false, email: false, message: false },
-    submitted: false,
+    touched: { name: false, email: false, message: false }, // 그 칸을 건들였는지 확인
+    sendStatus: 'idle', // 'idle' | 'sending' | 'success' | 'error'
+    sendError: '',
     submittedName: '',
   };
 
@@ -403,9 +416,35 @@ const initContactForm = () => {
       input.setAttribute('aria-invalid', String(Boolean(showError)));
     });
 
-    successEl.textContent = state.submitted
-      ? `감사합니다, ${state.submittedName}님! 메시지가 성공적으로 전송되었습니다.`
-      : '';
+    // 전송 상태에 따라 버튼과 결과 메시지 변경
+    const isSending = state.sendStatus === 'sending';
+    submitBtn.disabled = isSending;
+    submitBtn.textContent = isSending ? '전송 중...' : 'Send';
+
+    const messages = {
+      idle: '',
+      sending: '',
+      success: CONFIG.FORMSPREE_ID
+        ? `감사합니다, ${state.submittedName}님! 메시지가 성공적으로 전송되었습니다.`
+        : `감사합니다, ${state.submittedName}님! (데모 모드: 실제로 전송되지는 않았습니다)`,
+      error: state.sendError,
+    };
+    successEl.textContent = messages[state.sendStatus];
+    successEl.classList.toggle('error', state.sendStatus === 'error');
+  };
+
+  // Formspree로 실제 전송. FORMSPREE_ID가 비어 있으면 전송하지 않음(데모 모드)
+  const sendMessage = async ({ name, email, message }) => {
+    if (!CONFIG.FORMSPREE_ID) return;
+
+    const response = await fetch(`https://formspree.io/f/${CONFIG.FORMSPREE_ID}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ name, email, message }),
+      signal: AbortSignal.timeout(CONFIG.REQUEST_TIMEOUT),
+    });
+
+    if (!response.ok) throw new Error(`서버 응답 오류 (${response.status})`);
   };
 
   // 입력할 때마다 상태 갱신 + 실시간 검증
@@ -415,13 +454,15 @@ const initContactForm = () => {
 
     state.values[name] = value;
     state.touched[name] = true;
-    state.submitted = false;
+    // 다시 입력을 시작하면 이전 전송 결과 메시지는 지움 (전송 중에는 유지)
+    if (state.sendStatus !== 'sending') state.sendStatus = 'idle';
     validate(name);
     render();
   });
 
-  form.addEventListener('submit', (event) => {
+  form.addEventListener('submit', async (event) => {
     event.preventDefault(); // 페이지 새로고침(기본 제출) 방지
+    if (state.sendStatus === 'sending') return; // 중복 전송 방지
 
     fields.forEach((field) => {
       state.touched[field] = true;
@@ -430,21 +471,37 @@ const initContactForm = () => {
 
     const firstInvalid = fields.find((field) => state.errors[field]);
     if (firstInvalid) {
-      state.submitted = false;
+      state.sendStatus = 'idle';
       render();
       form.querySelector(`#${firstInvalid}`).focus();
       return;
     }
 
-    // 성공: 상태 초기화 → 성공 메시지 렌더링
-    state.submittedName = state.values.name.trim();
-    state.submitted = true;
-    form.reset();
-    fields.forEach((field) => {
-      state.values[field] = '';
-      state.touched[field] = false;
-      state.errors[field] = '';
-    });
+    // 검증 통과 → 전송 중 상태로 변경 (버튼 비활성화)
+    state.sendStatus = 'sending';
+    render();
+
+    try {
+      await sendMessage(state.values);
+
+      // 성공: 상태 초기화 → 성공 메시지 렌더링
+      state.submittedName = state.values.name.trim();
+      state.sendStatus = 'success';
+      form.reset();
+      fields.forEach((field) => {
+        state.values[field] = '';
+        state.touched[field] = false;
+        state.errors[field] = '';
+      });
+    } catch (error) {
+      // 실패: 입력값은 그대로 두고 에러 메시지 표시
+      console.error('[Contact] send failed:', error);
+      state.sendStatus = 'error';
+      state.sendError =
+        error.name === 'TimeoutError'
+          ? '응답이 너무 늦습니다. 잠시 후 다시 시도해주세요.'
+          : '메시지를 보내지 못했습니다. 잠시 후 다시 시도해주세요.';
+    }
     render();
   });
 };

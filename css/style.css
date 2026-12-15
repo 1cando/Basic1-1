@@ -603,6 +603,17 @@ section {
   color: var(--color-success);
 }
 
+/* 전송 실패 시 JS가 .error 추가 */
+.form__success.error {
+  color: var(--color-error);
+}
+
+.form__submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
 /* =========================================================
    11. Footer
    ========================================================= */

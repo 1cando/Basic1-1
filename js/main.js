@@ -88,6 +88,7 @@ const initNavigation = () => {
       if (!target) return;
 
       event.preventDefault();
+      // 부드러운 스크롤
       target.scrollIntoView({ behavior: 'smooth', block: 'start' });
       history.pushState(null, '', hash);
 
@@ -125,7 +126,11 @@ const initScrollEffects = () => {
   };
 
   window.addEventListener('scroll', handleScroll, { passive: true });
-
+  // ↑ 버튼(scrollTopBtn)이 클릭되면, 브라우저 창(window)을 맨 위(top: 0)로 부드럽게(smooth) 스크롤해라.
+  // window.scrollTo(...): 브라우저 창을 원하는 위치로 스크롤하는 함수
+  // { ... }: 옵션을 담은 객체
+  // top: 0: 맨 위에서 0px 위치, 즉 페이지 맨 위로 이동
+  // behavior: 'smooth': 부드럽게 이동. 이 옵션이 없으면 순간 이동
   scrollTopBtn.addEventListener('click', () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   });
@@ -193,15 +198,15 @@ const initProjects = () => {
   const API_URL = `https://api.github.com/users/${CONFIG.GITHUB_USERNAME}/repos?sort=updated&per_page=100`;
 
   const state = {
-    status: 'idle', // 'loading' | 'success' | 'error' | 'empty'
-    repos: [],
-    filter: 'All',
-    errorMessage: '',
+    status: 'idle',   // 'loading' | 'success' | 'error' | 'empty'
+    repos: [],        // 받아 온 저장소 목록
+    filter: 'All',    //선택된 언어 필터
+    errorMessage: '', // 에러일 때 보여줄 설명
   };
 
   const setState = (next) => {
-    Object.assign(state, next);
-    render();
+    Object.assign(state, next); // next에 든 값으로 state의 속성을 덮어씀
+    render();                   // 바로 화면을 다시 그림
   };
 
   // innerHTML에 외부 데이터를 넣기 전 이스케이프 (XSS 방지)

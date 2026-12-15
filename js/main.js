@@ -302,6 +302,8 @@ const initProjects = () => {
     try {
       const response = await fetch(API_URL, {
         headers: { Accept: 'application/vnd.github+json' },
+        // 10초(10000ms) 안에 응답이 없으면 요청을 취소 → TimeoutError로 catch에서 에러 상태 처리
+        signal: AbortSignal.timeout(10000),
       });
 
       if (!response.ok) {
@@ -325,10 +327,16 @@ const initProjects = () => {
       });
     } catch (error) {
       console.error('[Projects] fetch failed:', error);
-      setState({
-        status: 'error',
-        errorMessage: error instanceof TypeError ? '네트워크 연결을 확인해주세요.' : error.message,
-      });
+
+      // 에러 종류에 따라 사용자에게 보여줄 메시지 선택
+      let errorMessage = error.message;
+      if (error.name === 'TimeoutError') {
+        errorMessage = '응답이 너무 늦습니다. 잠시 후 다시 시도해주세요.';
+      } else if (error instanceof TypeError) {
+        errorMessage = '네트워크 연결을 확인해주세요.';
+      }
+
+      setState({ status: 'error', errorMessage });
     }
   };
 

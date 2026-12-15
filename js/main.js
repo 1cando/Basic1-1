@@ -294,6 +294,8 @@ const initProjects = () => {
   };
 
   // --- 데이터 요청 ---
+  // await은 비동기, 응답 오면 이어서 한다고 하고 기다리는 동안 다른 기능은 정상적으로 동작하게 함.
+  // 응답이 안오면 해당 섹션만 로딩
   const fetchRepos = async () => {
     setState({ status: 'loading', errorMessage: '' });
 

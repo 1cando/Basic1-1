@@ -149,6 +149,21 @@ toggleBtn.addEventListener('click', () => {    // 2. 이벤트 연결
 - `fetch`로 요청하고, `await`로 응답이 올 때까지 기다립니다. 기다리는 동안에도 페이지의 다른 기능은 정상 동작합니다(비동기).
 - `try/catch`로 실패를 잡아 에러 상태로 바꿉니다.
 - 상태마다 다른 화면을 보여줍니다: `loading`(스피너) → `success`(카드) / `empty`(안내 문구) / `error`(안내 문구 + 다시 시도 버튼)
+- **타임아웃**: `fetch`에는 기본 제한 시간이 없어서, 서버가 응답하지 않으면 로딩 화면이 계속 남을 수 있습니다. 그래서 `AbortSignal.timeout(10000)`으로 **10초** 안에 응답이 없으면 요청을 취소하고, `TimeoutError`를 `catch`에서 받아 에러 상태로 바꿉니다.
+  ```js
+  const response = await fetch(API_URL, {
+    signal: AbortSignal.timeout(CONFIG.REQUEST_TIMEOUT), // 10초 후 자동 취소
+  });
+  ```
+- **실패 분기**: 실패 원인에 따라 다른 메시지를 보여주고, 모든 경우에 **[다시 시도]** 버튼으로 다시 요청할 수 있습니다.
+  | 실패 원인 | 감지 방법 | 화면 메시지 |
+  | --- | --- | --- |
+  | 요청 한도 초과 (403 / 429) | `response.ok`가 `false` → `throw` | "GitHub API 요청 한도를 초과했습니다. 잠시 후 다시 시도해주세요." |
+  | 그 밖의 서버 오류 (404, 500 등) | `response.ok`가 `false` → `throw` | "서버 응답 오류 (상태 코드)" |
+  | 응답 지연 (10초 초과) | `error.name === 'TimeoutError'` | "응답이 너무 늦습니다. 잠시 후 다시 시도해주세요." |
+  | 네트워크 끊김 | `error instanceof TypeError` | "네트워크 연결을 확인해주세요." |
+
+  `fetch`는 404나 500 응답을 받아도 에러를 던지지 않고 정상 응답으로 돌려주기 때문에, `response.ok`를 직접 확인해서 `throw`로 `catch`에 넘깁니다.
 
 ### 이벤트 → 상태 변경 → DOM 업데이트
 각 기능은 `state` 객체와 `render()` 함수를 가집니다. 이벤트가 생기면 **state만 바꾸고**, 화면은 **render()가 state를 보고** 그립니다. React의 `useState` + 렌더링 흐름과 같은 구조입니다.
@@ -175,6 +190,8 @@ toggleBtn.addEventListener('click', () => {    // 2. 이벤트 연결
 - [x] 네비게이션: Flexbox (`justify-content: space-between`)
 - [x] Projects 카드: Grid (`repeat(auto-fit, minmax(260px, 1fr))`)
 - [x] 모바일 퍼스트: 기본 스타일은 모바일, `@media (min-width: 768px)`, `@media (min-width: 1024px)`로 확장
+  - **성능상 이유**: 모바일 기기는 기본 스타일만 적용하고 `min-width` 미디어 쿼리 안의 규칙은 건너뛰므로, 데스크톱 스타일을 다시 덮어쓰는 규칙을 처리할 필요가 없어 성능이 낮은 기기에서 스타일 계산 부담이 줄어듭니다.
+  - 넓은 화면에서만 필요한 레이아웃(가로 메뉴, 3열 그리드, 큰 이미지 크기)은 화면이 커질 때만 더해지므로, 데스크톱 퍼스트처럼 큰 화면 스타일을 만든 뒤 모바일에서 되돌리는 코드가 없어 CSS도 더 간결합니다.
 - [x] 768px 미만에서 메뉴 숨김 + 햄버거 버튼 표시
 - [x] 버튼, 카드에 hover 효과 + `transition`
 - [x] 카드에 `box-shadow`

@@ -375,6 +375,8 @@ const initContactForm = () => {
   const submitBtn = form.querySelector('.form__submit');
   const fields = ['name', 'email', 'message'];
   const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  const NAME_REGEX = /^[가-힣a-zA-Z\s]+$/; // 완성된 한글, 영문, 공백만 허용
+  const JAMO_REGEX = /[ㄱ-ㅎㅏ-ㅣ]/; // 자음·모음만 따로 있는 글자 (예: ㅌ, ㅏ)
 
   const state = {
     values: { name: '', email: '', message: '' },
@@ -386,7 +388,15 @@ const initContactForm = () => {
   };
 
   const validators = {
-    name: (value) => (value.trim() ? '' : '이름을 입력해주세요.'),
+    name: (value) => {
+      const name = value.trim();
+      if (!name) return '이름을 입력해주세요.';
+      if (JAMO_REGEX.test(name)) return '자음이나 모음만 따로 입력할 수 없습니다. (예: 홍길동)';
+      if (!NAME_REGEX.test(name)) return '이름은 한글 또는 영문으로 입력해주세요.';
+      if (name.length < 2) return '이름은 2자 이상 입력해주세요.';
+      if (name.length > 20) return '이름은 20자 이하로 입력해주세요.';
+      return '';
+    },
     email: (value) => {
       if (!value.trim()) return '이메일을 입력해주세요.';
       if (!EMAIL_REGEX.test(value.trim())) return '올바른 이메일 형식이 아닙니다. (예: you@example.com)';
@@ -448,17 +458,26 @@ const initContactForm = () => {
   };
 
   // 입력할 때마다 상태 갱신 + 실시간 검증
-  form.addEventListener('input', (event) => {
+  const handleFieldChange = (event) => {
     const { name, value } = event.target;
     if (!fields.includes(name)) return;
 
     state.values[name] = value;
+
+    // 한글 조합 중(ㅎ → 호 → 홍)에는 값만 저장하고 검증은 미룸
+    // → 'ㅎ'을 치는 순간 "자음만 입력" 에러가 깜빡이지 않게 함
+    if (event.isComposing) return;
+
     state.touched[name] = true;
     // 다시 입력을 시작하면 이전 전송 결과 메시지는 지움 (전송 중에는 유지)
     if (state.sendStatus !== 'sending') state.sendStatus = 'idle';
     validate(name);
     render();
-  });
+  };
+
+  form.addEventListener('input', handleFieldChange);
+  // 한글 조합이 끝났을 때(다음 글자 입력, 다른 칸 클릭 등) 미뤄 둔 검증 실행
+  form.addEventListener('compositionend', handleFieldChange);
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault(); // 페이지 새로고침(기본 제출) 방지
